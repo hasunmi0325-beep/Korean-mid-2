@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>중학교 2학년 국어 기말고사 대비</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#202633;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;padding:18px}.wrap{max-width:850px;margin:auto}
+header,.panel,.question,.result{background:#fff;border:1px solid #e2e7ef;border-radius:16px;padding:20px;margin-bottom:14px}
+h1{font-size:1.45rem;margin:0 0 8px}h2{font-size:1.08rem;margin:0 0 14px}
+.muted{color:#657084;font-size:.92rem}.topline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+input[type=text]{width:100%;padding:12px;border:1px solid #cbd3df;border-radius:10px;font-size:1rem;margin-top:8px}
+.progress{height:9px;background:#e8edf5;border-radius:99px;overflow:hidden;margin-top:14px}.bar{height:100%;width:0;background:#4568b2;transition:width .2s}
+.section{font-weight:700;color:#334d80;margin:24px 0 10px}
+.question h3{font-size:1rem;line-height:1.55;margin:0 0 13px}
+.option{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid #e1e6ee;border-radius:10px;margin:8px 0;cursor:pointer}
+.option:hover{background:#f7f9fc}.option input{margin-top:4px;accent-color:#355fa8}
+button{border:0;border-radius:11px;padding:13px 18px;font-size:1rem;font-weight:700;cursor:pointer}
+.primary{background:#244d91;color:white}.secondary{background:#e9eef6;color:#26364f}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 28px}
+.result{display:none}.score{font-size:2rem;font-weight:800;margin:8px 0}
+.good{color:#18764b}.bad{color:#b33a36}.review{padding:12px;border-radius:10px;background:#f5f7fb;margin:10px 0}
+.correct{border-left:4px solid #23845a}.incorrect{border-left:4px solid #c34b46}
+.small{font-size:.9rem}.pill{display:inline-block;background:#edf1f7;border-radius:99px;padding:4px 9px;font-size:.8rem;color:#44536b}
+@media print{body{background:white;padding:0}.actions{display:none}.question,.panel,.result{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="topline"><span class="pill">실전 연습 · 30문항</span><span class="muted">4지 선다형 · 문항당 1점</span></div>
+  <h1>중학교 2학년 국어 기말고사 대비</h1>
+  <p class="muted">이름을 입력하고 30문제를 푼 뒤 채점하기를 누르세요. 제출하면 점수, 단원별 결과, 오답과 정답을 확인할 수 있습니다.</p>
+  <label for="student">학생 이름</label>
+  <input id="student" type="text" placeholder="이름을 입력하세요">
+  <div class="topline" style="margin-top:14px"><span id="answered">응답 0/30</span><span id="percent">진행률 0%</span></div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+</header>
+<div id="quiz"></div>
+<div class="actions">
+  <button class="primary" id="grade">채점하기</button>
+  <button class="secondary" id="reset">다시 풀기</button>
+</div>
+<section class="result" id="result" aria-live="polite"></section>
+</div>
+<script>
+const questions = [
+{section:"Ⅰ. 매체 자료의 비판적 수용",q:"제시된 주장이나 의견이 보편타당한지, 근거가 논리적으로 옳은지 평가하는 것은?",o:["표현 방법의 적절성 평가","내용의 타당성 평가","매체의 종류 평가","글의 길이 평가"],a:1,e:"주장과 근거가 타당하고 논리적으로 연결되는지 살펴보는 것이다."},
+{section:"Ⅰ. 매체 자료의 비판적 수용",q:"매체 자료의 출처를 평가할 때 가장 중요하게 살펴보아야 할 것은?",o:["글자의 크기","그림의 색깔","출처의 신뢰성과 내용의 정확성","글의 길이"],a:2,e:"누가 만들었는지, 믿을 만한 출처인지, 내용이 정확한지 확인한다."},
+{section:"Ⅰ. 매체 자료의 비판적 수용",q:"매체 자료의 표현 방법을 평가할 때 살펴보아야 할 것은?",o:["사용된 표현이 의도와 목적을 효과적으로 전달하는가?","글쓴이의 나이는 몇 살인가?","자료가 몇 장으로 구성되어 있는가?","글자의 크기가 일정한가?"],a:0,e:"표현 방식이 제작자의 의도와 목적을 효과적으로 전달하는지 평가한다."},
+{section:"Ⅰ. 매체 자료의 비판적 수용",q:"매체 자료를 비판적으로 수용하는 태도로 적절하지 않은 것은?",o:["내용이 과장되었는지 살펴본다.","사실과 다른 내용이 있는지 확인한다.","편견이나 고정관념을 갖게 하는지 살펴본다.","매체에 나온 내용은 무조건 믿는다."],a:3,e:"매체 자료를 무조건 믿지 말고 근거와 관점을 확인해야 한다."},
+{section:"Ⅰ. 매체 자료의 비판적 수용",q:"매체 자료를 비판적으로 읽을 때 확인할 내용으로 적절하지 않은 것은?",o:["의도나 관점이 한쪽으로 치우쳤는가?","과장된 내용이 있는가?","차별적인 내용이 있는가?","자료를 만든 사람의 외모는 어떠한가?"],a:3,e:"제작자의 외모는 자료의 신뢰성이나 내용의 타당성을 판단하는 기준이 아니다."},
+{section:"Ⅰ. 매체 자료의 비판적 수용",q:"매체 자료에서 제작자의 의도와 목적을 드러내는 요소에 해당하는 것은?",o:["구도와 배치","시험 점수","글쓴이의 나이","자료의 파일 크기"],a:0,e:"화면의 구도와 요소의 배치 등은 의미와 관점을 전달하는 데 영향을 준다."},
+{section:"Ⅰ. 매체 자료의 비판적 수용",q:"매체 자료를 비판적으로 수용해야 하는 이유로 가장 적절한 것은?",o:["매체 자료는 모두 거짓이기 때문에","매체 자료는 현실을 제작자의 관점에 따라 재구성할 수 있기 때문에","매체 자료에는 그림만 있기 때문에","매체 자료는 항상 어려운 내용이기 때문에"],a:1,e:"매체 자료에는 제작자의 의도와 관점이 반영될 수 있으므로 비판적으로 살펴야 한다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"주제에 대해 근거를 들어 주장을 펼치는 것을 무엇이라고 하는가?",o:["설명","묘사","논증","서사"],a:2,e:"논증은 주장과 근거를 바탕으로 타당성을 드러내는 과정이다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"구체적인 사례나 현상으로부터 일반적인 결론을 이끌어 내는 논증 방법은?",o:["연역법","귀납법","유추","비유"],a:1,e:"귀납법은 여러 구체적인 사례를 바탕으로 일반적인 결론을 이끌어 낸다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"일반적인 원리나 법칙을 바탕으로 구체적인 결론을 이끌어 내는 논증 방법은?",o:["귀납법","유추","연역법","묘사"],a:2,e:"연역법은 일반적인 원리에서 개별적이고 구체적인 결론을 이끌어 낸다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"두 대상의 공통점을 바탕으로 다른 부분도 비슷할 것이라고 추리하는 방법은?",o:["연역법","귀납법","유추","설명"],a:2,e:"유추는 두 대상의 유사성을 근거로 다른 속성도 비슷할 것이라고 추리한다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"다음 중 귀납법에 해당하는 것은?",o:["모든 사람은 죽는다. 철수는 사람이다. 따라서 철수는 죽는다.","여러 식물을 관찰했더니 햇빛을 받은 식물이 잘 자랐다. 따라서 식물은 햇빛이 필요하다.","두 학교의 교육 환경이 비슷하므로 교육 결과도 비슷할 것이다.","사람은 누구나 잠을 잔다."],a:1,e:"여러 구체적인 관찰 사례에서 일반적인 결론을 이끌어 내므로 귀납법이다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"다음 중 연역법에 해당하는 것은?",o:["여러 번 관찰한 결과 같은 현상이 나타났다.","여러 동물이 물을 마시는 것을 보았다.","모든 포유류는 폐로 호흡한다. 고래는 포유류이다. 따라서 고래는 폐로 호흡한다.","두 물건의 모양이 비슷하므로 기능도 비슷할 것이다."],a:2,e:"일반 원리인 포유류의 호흡 방식을 고래에 적용했으므로 연역법이다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"다음 중 유추에 해당하는 것은?",o:["여러 학생이 운동을 좋아하므로 모든 학생이 운동을 좋아한다.","모든 새는 알을 낳는다. 참새는 새이다. 따라서 참새는 알을 낳는다.","A학교와 B학교는 시설과 교육 환경이 비슷하므로 교육 결과도 비슷할 것이다.","여러 번 실험하여 같은 결과를 얻었다."],a:2,e:"두 학교의 공통점을 바탕으로 교육 결과도 비슷할 것이라고 추리한다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"논증에서 근거가 갖추어야 할 조건으로 가장 적절한 것은?",o:["주장과 관계없이 흥미로운 내용이어야 한다.","주장을 뒷받침할 수 있는 객관적이고 충분한 내용이어야 한다.","글쓴이의 개인적인 경험만 포함해야 한다.","다른 사람의 의견과 반드시 달라야 한다."],a:1,e:"근거는 주장을 뒷받침해야 하며, 객관성과 충분성을 갖추어야 한다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"귀납법을 사용할 때 주의해야 할 점은?",o:["일반적인 원리를 먼저 제시해야 한다.","사례가 적더라도 반드시 참인 결론을 얻을 수 있다.","관찰한 사례가 충분하고 대표성이 있는지 살펴야 한다.","두 대상의 공통점을 반드시 찾아야 한다."],a:2,e:"일부 사례만으로 성급하게 일반화하지 않도록 사례의 수와 대표성을 살펴야 한다."},
+{section:"Ⅱ. 논증과 논증 방법",q:"논증을 평가할 때 살펴보아야 할 내용으로 적절하지 않은 것은?",o:["주장이 타당한가?","근거가 충분한가?","근거가 주장과 관련이 있는가?","글쓴이의 필체가 예쁜가?"],a:3,e:"필체의 아름다움은 논증의 타당성을 평가하는 기준이 아니다."},
+{section:"Ⅲ. 훈민정음의 창제 정신",q:"훈민정음이 창제된 해는?",o:["1392년","1443년","1446년","1592년"],a:1,e:"1443년 창제, 1446년 반포이다."},
+{section:"Ⅲ. 훈민정음의 창제 정신",q:"훈민정음을 창제한 왕은?",o:["태조","태종","세종","세조"],a:2,e:"훈민정음은 세종 대왕이 창제했다."},
+{section:"Ⅲ. 훈민정음의 창제 정신",q:"훈민정음의 뜻으로 알맞은 것은?",o:["백성을 위한 새로운 글","백성을 가르치는 바른 소리","세상을 밝히는 글","우리나라의 아름다운 말"],a:1,e:"훈민정음은 '백성을 가르치는 바른 소리'라는 뜻이다."},
+{section:"Ⅲ. 훈민정음의 창제 정신",q:"훈민정음은 처음에 몇 글자로 만들어졌는가?",o:["24자","26자","28자","30자"],a:2,e:"훈민정음은 자음자 17자와 모음자 11자, 모두 28자로 창제되었다."},
+{section:"Ⅲ. 훈민정음의 창제 정신",q:"'우리나라 말이 중국과 달라서'에 담긴 창제 정신은?",o:["애민정신","실용정신","창조정신","자주정신"],a:3,e:"우리말이 중국말과 다르다는 인식에는 우리말의 독자성을 존중하는 자주정신이 담겨 있다."},
+{section:"Ⅲ. 훈민정음의 창제 정신",q:"'내가 이것을 가엾게 여겨'에 담긴 창제 정신은?",o:["자주정신","애민정신","창조정신","실용정신"],a:1,e:"글자를 몰라 뜻을 펴지 못하는 백성을 불쌍히 여기는 마음은 애민정신이다."},
+{section:"Ⅲ. 훈민정음의 창제 정신",q:"'새로 스물여덟 자를 만드니'에 담긴 창제 정신은?",o:["실용정신","자주정신","창조정신","애민정신"],a:2,e:"새로운 문자를 만들어 냈다는 점에서 창조정신을 확인할 수 있다."},
+{section:"Ⅲ. 훈민정음의 창제 정신",q:"'모든 사람이 편리하게' 글자를 익혀 사용하도록 한 데 담긴 정신은?",o:["실용정신","애민정신","자주정신","창조정신"],a:0,e:"쉽고 편리하게 사용할 수 있도록 한 것은 실용정신과 관련된다."},
+{section:"Ⅳ. 자음자와 모음자의 창제 원리",q:"다음 중 자음자 기본자에 해당하지 않는 것은?",o:["ㄱ","ㄴ","ㅁ","ㅋ"],a:3,e:"자음 기본자는 ㄱ, ㄴ, ㅁ, ㅅ, ㅇ이며 ㅋ은 ㄱ에 획을 더한 글자이다."},
+{section:"Ⅳ. 자음자와 모음자의 창제 원리",q:"자음자 기본자는 무엇을 본떠 만들었는가?",o:["하늘의 모양","발음 기관의 모양","동물의 모양","자연의 모양"],a:1,e:"자음 기본자는 소리를 낼 때의 발음 기관 모양을 본떠 만들었다."},
+{section:"Ⅳ. 자음자와 모음자의 창제 원리",q:"자음 기본자에 획을 더하여 글자를 만드는 원리는?",o:["병서","연서","가획","유추"],a:2,e:"기본자에 획을 더해 소리의 세기나 성질이 다른 글자를 만드는 원리는 가획이다."},
+{section:"Ⅳ. 자음자와 모음자의 창제 원리",q:"다음 중 모음자 기본자가 아닌 것은?",o:["ㆍ","ㅡ","ㅣ","ㅏ"],a:3,e:"모음 기본자는 하늘(ㆍ), 땅(ㅡ), 사람(ㅣ)을 본뜬 세 글자이다."},
+{section:"Ⅳ. 자음자와 모음자의 창제 원리",q:"모음자 기본자 중 'ㆍ'가 상징하는 것은?",o:["사람","땅","하늘","바람"],a:2,e:"ㆍ는 하늘, ㅡ는 땅, ㅣ는 사람을 상징한다."}
+];
+const quiz=document.getElementById('quiz');
+let submitted=false;
+questions.forEach((item,i)=>{
+  if(i===0 || questions[i-1].section!==item.section){
+    const h=document.createElement('div');h.className='section';h.textContent=item.section;quiz.appendChild(h);
+  }
+  const card=document.createElement('section');card.className='question';card.id='q'+i;
+  const title=document.createElement('h3');title.textContent=(i+1)+'. '+item.q;card.appendChild(title);
+  item.o.forEach((opt,j)=>{
+    const label=document.createElement('label');label.className='option';
+    label.innerHTML='<input type="radio" name="q'+i+'" value="'+j+'"><span><b>'+['①','②','③','④'][j]+'</b> '+opt+'</span>';
+    card.appendChild(label);
+  });
+  quiz.appendChild(card);
+});
+function updateProgress(){
+ const count=questions.filter((q,i)=>document.querySelector('input[name="q'+i+'"]:checked')).length;
+ document.getElementById('answered').textContent='응답 '+count+'/30';
+ document.getElementById('percent').textContent='진행률 '+Math.round(count/30*100)+'%';
+ document.getElementById('bar').style.width=(count/30*100)+'%';
+}
+document.addEventListener('change',e=>{if(e.target.matches('input[type=radio]'))updateProgress()});
+document.getElementById('grade').addEventListener('click',()=>{
+ if(submitted)return;
+ const name=document.getElementById('student').value.trim()||'학생';
+ const unanswered=questions.filter((q,i)=>!document.querySelector('input[name="q'+i+'"]:checked')).length;
+ if(unanswered && !confirm('아직 답하지 않은 문제가 '+unanswered+'개 있어요. 답하지 않은 문제는 오답으로 처리하고 채점할까요?'))return;
+ let score=0,bySection={},wrong=[];
+ questions.forEach((q,i)=>{
+  const chosen=document.querySelector('input[name="q'+i+'"]:checked');
+  const val=chosen?Number(chosen.value):-1,ok=val===q.a;
+  if(ok)score++;
+  if(!bySection[q.section])bySection[q.section]={right:0,total:0};
+  bySection[q.section].total++;if(ok)bySection[q.section].right++;
+  const card=document.getElementById('q'+i);
+  card.style.borderColor=ok?'#23845a':'#c34b46';
+  card.querySelectorAll('input').forEach(el=>el.disabled=true);
+  if(!ok)wrong.push({i,q,val});
+ });
+ submitted=true;
+ const result=document.getElementById('result');result.style.display='block';
+ let out='<h2>'+name+' 학생의 채점 결과</h2><div class="score">'+score+' / 30점</div><p class="'+(score>=24?'good':'bad')+'">'+(score>=27?'훌륭해요! 핵심 개념을 잘 이해하고 있어요.':score>=24?'잘했어요! 틀린 문제를 확인해 보세요.':score>=18?'조금 더 복습하면 좋은 결과를 얻을 수 있어요.':'오답을 중심으로 개념부터 다시 확인해 보세요.')+'</p><h2>단원별 결과</h2>';
+ for(const [s,v] of Object.entries(bySection)){out+='<div class="review"><b>'+s+'</b><br>'+v.right+' / '+v.total+'문항 정답</div>'}
+ out+='<h2>오답 확인 ('+wrong.length+'문항)</h2>';
+ if(!wrong.length)out+='<p class="good">모든 문제를 맞혔어요. 정말 잘했어요!</p>';
+ wrong.forEach(({i,q,val})=>{out+='<div class="review incorrect"><b>'+(i+1)+'. '+q.q+'</b><p>내가 고른 답: '+(val<0?'미응답':['①','②','③','④'][val])+'</p><p class="good"><b>정답: '+['①','②','③','④'][q.a]+' '+q.o[q.a]+'</b></p><p class="small">'+q.e+'</p></div>'});
+ result.innerHTML=out;
+ result.scrollIntoView({behavior:'smooth',block:'start'});
+ document.getElementById('grade').disabled=true;
+});
+document.getElementById('reset').addEventListener('click',()=>location.reload());
+updateProgress();
+</script>
+</body>
+</html>
